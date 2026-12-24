@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TOREYEH WhatsApp</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png.jpg">
+<link rel="apple-touch-icon" href="icon.png.jpg">
+<meta name="theme-color" content="#0c3828">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{font-family:Arial;margin:0;background:#ece5dd;color:#15231d;height:100dvh;display:flex;flex-direction:column}
+header{background:#0c3828;color:#fff;padding:13px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+header b{font-size:18px}header small{display:block;color:#c5e9d2}
+button{cursor:pointer;border:0;border-radius:10px;font-weight:800}
+.headBtn{background:#fff;color:#0c3828;padding:10px 14px}
+#listScreen{display:flex;flex-direction:column;flex:1;min-height:0}
+#chatScreen{display:none;flex-direction:column;flex:1;min-height:0}
+#addBar{background:#fff;padding:10px 14px;display:flex;gap:8px;flex-wrap:wrap}
+#addBar input{flex:1;padding:12px;border:1px solid #ddd;border-radius:10px;min-width:130px}
+#contacts{background:#fff;flex:1;overflow:auto}
+.contact{padding:13px 16px;border-bottom:1px solid #eee;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.contact:hover{background:#f4f7f5}
+.contact b{display:block}.contact small{color:#66756d}
+.avatar{width:44px;height:44px;border-radius:50%;background:#147a4b;color:#fff;display:grid;place-items:center;font-weight:900;flex:none}
+.left{display:flex;gap:10px;align-items:center;min-width:0}
+.del{background:#fee2e2;color:#991b1b;padding:8px 10px}
+#chatTitle{background:#f0f0f0;padding:10px 16px;font-weight:800;display:flex;align-items:center;gap:10px}
+#backBtn{background:#0c3828;color:#fff;padding:9px 13px}
+#messages{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:78%;padding:10px 12px;border-radius:14px;background:#fff;box-shadow:0 1px 2px #0002;align-self:flex-start;word-break:break-word}
+.msg.me{background:#dcf8c6;align-self:flex-end}
+.msg b{display:block;font-size:12px;color:#147a4b;margin-bottom:3px}
+.msg small{display:block;text-align:right;color:#66756d;font-size:11px;margin-top:4px}
+#sendBar{background:#f0f0f0;padding:10px;display:flex;gap:8px}
+#chatText{flex:1;padding:14px;border:1px solid #ddd;border-radius:999px;min-width:0}
+#sendBtn{background:#20bd67;color:#fff;width:52px;height:52px;border-radius:50%;font-size:20px;flex:none}
+.empty{text-align:center;color:#66756d;padding:24px}
+</style></head>
+<body>
+
+<header>
+<div><b>💬 TOREYEH WhatsApp</b><small id="status">Private · Connecting...</small></div>
+<button class="headBtn" id="installBtn" onclick="installApp()">⬇ Download App</button>
+</header>
+<div style="background:white;padding:12px;display:flex;gap:14px;overflow-x:auto;border-bottom:1px solid #ddd">
+<div onclick="addStatus()" style="text-align:center;cursor:pointer;min-width:70px">
+<div style="width:58px;height:58px;border-radius:50%;background:#128c7e;color:white;display:flex;align-items:center;justify-content:center;font-size:26px;margin:auto;border:3px solid #25d366">+</div>
+<small>Add Status</small>
+</div>
+<div id="statusList" style="display:flex;gap:14px"></div>
+</div>
+<input type="file" id="statusFile" accept="image/*,video/*" style="display:none" onchange="uploadStatusFile(this)">
+<div id="statusViewer" style="display:none;position:fixed;inset:0;background:black;color:white;z-index:10000;text-align:center">
+<div style="display:flex;justify-content:space-between;padding:16px;align-items:center">
+<b id="viewerName"></b>
+<span>
+<button id="hideStatusBtn" onclick="hideStatus()" style="background:#555;color:white;padding:10px 14px">🙈 Hide</button>
+<button id="deleteStatusBtn" onclick="deleteStatus()" style="background:red;color:white;padding:10px 14px;display:none">🗑 Delete</button>
+<button onclick="closeStatus()" style="background:#333;color:white;padding:10px 14px">✕ Close</button>
+</span>
+</div>
+<div id="viewerBody" style="height:82%;display:flex;align-items:center;justify-content:center;padding:16px"></div>
+</div>
+<div id="statusMenu" style="display:none;position:fixed;inset:0;background:#0008;z-index:10001" onclick="closeStatusMenu()">
+<div style="position:absolute;bottom:0;left:0;right:0;background:white;border-radius:20px 20px 0 0;padding:20px" onclick="event.stopPropagation()">
+<h3 style="margin:0 0 16px">Add Status</h3>
+<button onclick="statusCamera()" style="display:block;width:100%;padding:16px;margin-bottom:10px;background:#f0f2f5;font-size:16px;text-align:left">📷 &nbsp;Camera</button>
+<button onclick="statusGallery()" style="display:block;width:100%;padding:16px;margin-bottom:10px;background:#f0f2f5;font-size:16px;text-align:left">🖼 &nbsp;Gallery</button>
+<button onclick="statusText()" style="display:block;width:100%;padding:16px;background:#f0f2f5;font-size:16px;text-align:left">✏️ &nbsp;Text</button>
+</div>
+</div>
+<input type="file" id="statusCameraFile" accept="image/*,video/*" capture="environment" style="display:none" onchange="uploadStatusFile(this)">
+<div id="textStatusEditor" style="display:none;position:fixed;inset:0;background:#128c7e;z-index:10002;color:white">
+<div style="display:flex;justify-content:space-between;padding:16px">
+<button onclick="closeTextStatus()" style="background:#0005;color:white;padding:10px 14px">✕</button>
+<button onclick="changeStatusColor()" style="background:#0005;color:white;padding:10px 14px">🎨 Color</button>
+</div>
+<textarea id="textStatusInput" placeholder="Type a status..." style="width:100%;height:65%;background:transparent;border:0;outline:0;color:white;font-size:32px;text-align:center;padding:40px 24px;resize:none"></textarea>
+<div style="text-align:right;padding:16px">
+<button onclick="sendTextStatus()" style="background:#25d366;color:white;width:60px;height:60px;border-radius:50%;font-size:24px">➤</button>
+</div>
+</div>
+<div id="listScreen">
+<div id="addBar">
+<input id="contactName" placeholder="Contact name">
+<input id="contactPhone" placeholder="Phone number">
+<button class="headBtn" style="background:#147a4b;color:#fff" onclick="saveContact()">＋ Save Contact</button>
+</div>
+<div id="contacts"><div class="empty">No contacts yet. Save a name and number above.</div></div>
+</div>
+
+<div id="chatScreen">
+<div id="chatTitle">
+<button id="backBtn" onclick="goBack()">← Back</button>
+<span id="chatTitleText">Choose a contact</span>
+<button onclick="startCall(false)" style="background:none;border:0;font-size:22px;cursor:pointer">📞</button>
+<button onclick="startCall(true)" style="background:none;border:0;font-size:22px;cursor:pointer">🎥</button>
+</div>
+<div id="messages"><div class="empty">Choose a contact to start chatting.</div></div>
+<div id="sendBar">
+<input id="chatText" placeholder="Write a message..." onkeydown="if(event.key==='Enter')sendChat()">
+<button id="sendBtn" onclick="sendChat()">➤</button>
+</div>
+</div>
+
+<div id="callBox" style="display:none;position:fixed;inset:0;background:#075e54;color:white;z-index:9999;text-align:center;padding-top:70px">
+<h2 id="callTitle">Calling...</h2>
+<video id="myVideo" autoplay muted playsinline style="width:85%;max-width:350px;border-radius:18px;background:black"></video>
+<br><br>
+<button onclick="endCall()" style="background:red;color:white;border:0;width:65px;height:65px;border-radius:50%;font-size:28px;cursor:pointer">📞</button>
+</div>
+<script>
+const SUPABASE_URL="https://nukkauhdtfihkllhillc.supabase.co";
+const SUPABASE_KEY="sb_publishable_hWWmpq3NMZoBlMdgegynNw_n1lojvDI";
+const supabaseClient=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let contacts=[];
+try{contacts=JSON.parse(localStorage.getItem('toreyeh_contacts')||'[]');}catch(e){}
+let selectedPhone='';
+let selectedName='';
+let allMessages=[];
+
+function cleanPhone(p){return String(p||'').replace(/[^0-9]/g,'');}
+function conversationIdFor(phone){return 'phone_'+cleanPhone(phone);}
+function escapeHtml(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function timeText(v){try{return new Date(v).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});}catch(e){return '';}}
+function saveContacts(){localStorage.setItem('toreyeh_contacts',JSON.stringify(contacts));}
+
+let currentStatus=null;
+let showHidden=false;
+function hiddenNames(){try{return JSON.parse(localStorage.getItem('hidden_status')||'[]');}catch(e){return [];}}
+function hideStatus(){
+  if(!currentStatus)return;
+  let list=hiddenNames();
+  if(!list.includes(currentStatus.name))list.push(currentStatus.name);
+  localStorage.setItem('hidden_status',JSON.stringify(list));
+  closeStatus();showStatus();
+  alert(currentStatus.name+' status-kiisu waa qarsoomay 🙈');
+}
+function unhideStatus(name){
+  localStorage.setItem('hidden_status',JSON.stringify(hiddenNames().filter(n=>n!==name)));
+  showStatus();
+}
+function addStatus(){document.getElementById('statusMenu').style.display='block';}
+function closeStatusMenu(){document.getElementById('statusMenu').style.display='none';}
+function statusGallery(){closeStatusMenu();document.getElementById('statusFile').click();}
+function statusCamera(){closeStatusMenu();document.getElementById('statusCameraFile').click();}
+let statusColors=['#128c7e','#075e54','#6b21a8','#be123c','#b45309','#1d4ed8','#111827'];
+let statusColorIndex=0;
+function statusText(){
+  closeStatusMenu();
+  document.getElementById('textStatusEditor').style.display='block';
+  document.getElementById('textStatusInput').focus();
+}
+function closeTextStatus(){document.getElementById('textStatusEditor').style.display='none';}
+function changeStatusColor(){
+  statusColorIndex=(statusColorIndex+1)%statusColors.length;
+  document.getElementById('textStatusEditor').style.background=statusColors[statusColorIndex];
+}
+async function sendTextStatus(){
+  let text=document.getElementById('textStatusInput').value.trim();
+  if(!text)return;
+  document.getElementById('textStatusInput').value='';
+  closeTextStatus();
+  await saveStatus(text,null,null);
+}
+async function saveStatus(text,media,mediaType){
+  let name=localStorage.getItem('myName');
+  let {error}=await supabaseClient.from('statuses').insert({name:name,text:text||'',media:media,media_type:mediaType});
+  if(error){alert('Error: '+error.message);return;}
+  showStatus();alert('Status waa la dhigay ✅');
+}
+function uploadStatusFile(input){
+  let file=input.files[0];input.value='';
+  if(!file)return;
+  if(file.size>8*1024*1024){alert('File-ku waa weyn yahay, 8MB ka yar dooro');return;}
+  let caption=prompt('Qoraal ku dar (ama OK taabo):')||'';
+  let reader=new FileReader();
+  reader.onload=function(){
+    if(file.type.startsWith('image/')){
+      let img=new Image();
+      img.onload=function(){
+        let canvas=document.createElement('canvas');
+        let scale=Math.min(1,900/img.width);
+        canvas.width=img.width*scale;canvas.height=img.height*scale;
+        canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+        saveStatus(caption,canvas.toDataURL('image/jpeg',0.7),'image');
+      };
+      img.src=reader.result;
+    }else{saveStatus(caption,reader.result,'video');}
+  };
+  reader.readAsDataURL(file);
+}
+async function showStatus(){
+  let since=new Date(Date.now()-24*60*60*1000).toISOString();
+  let {data,error}=await supabaseClient.from('statuses').select('*').gte('created_at',since).order('created_at',{ascending:false});
+  if(error)return;
+  window._statuses=data;
+  let hidden=hiddenNames();
+  let visible=data.map((s,i)=>({s:s,i:i})).filter(x=>showHidden?hidden.includes(x.s.name):!hidden.includes(x.s.name));
+  let html=visible.map(x=>`
+  <div onclick="openStatus(${x.i})" style="text-align:center;cursor:pointer;min-width:70px;opacity:${showHidden?0.55:1}">
+  <div style="width:58px;height:58px;border-radius:50%;overflow:hidden;background:#075e54;color:white;display:flex;align-items:center;justify-content:center;font-size:20px;margin:auto;border:3px solid ${showHidden?'#999':'#25d366'}">
+  ${x.s.media_type==='image'?`<img src="${x.s.media}" style="width:100%;height:100%;object-fit:cover">`:x.s.media_type==='video'?'🎥':escapeHtml(x.s.name[0].toUpperCase())}
+  </div><small>${escapeHtml(x.s.name)}</small>
+  ${showHidden?`<br><button onclick="event.stopPropagation();unhideStatus('${escapeHtml(x.s.name)}')" style="background:#147a4b;color:white;padding:4px 8px;font-size:11px">Unhide</button>`:''}
+  </div>`).join('');
+  if(hidden.length)html+=`<div onclick="toggleHidden()" style="text-align:center;cursor:pointer;min-width:70px"><div style="width:58px;height:58px;border-radius:50%;background:#eee;color:#555;display:flex;align-items:center;justify-content:center;font-size:22px;margin:auto;border:3px solid #ccc">🙈</div><small>${showHidden?'Hide Hidden':'Hidden ('+hidden.length+')'}</small></div>`;
+  document.getElementById('statusList').innerHTML=html;
+}
+function openStatus(i){
+  let s=window._statuses[i];currentStatus=s;
+  document.getElementById('viewerName').innerText=s.name;
+  document.getElementById('deleteStatusBtn').style.display=(s.name===localStorage.getItem('myName'))?'inline-block':'none';
+  let body=document.getElementById('viewerBody');
+  if(s.media_type==='image')body.innerHTML=`<div><img src="${s.media}" style="max-width:100%;max-height:75dvh;border-radius:14px"><p>${escapeHtml(s.text)}</p></div>`;
+  else if(s.media_type==='video')body.innerHTML=`<div><video src="${s.media}" controls autoplay playsinline style="max-width:100%;max-height:75dvh;border-radius:14px"></video><p>${escapeHtml(s.text)}</p></div>`;
+  else body.innerHTML=`<h2 style="padding:30px">${escapeHtml(s.text)}</h2>`;
+  document.getElementById('statusViewer').style.display='block';
+}
+function closeStatus(){document.getElementById('statusViewer').style.display='none';document.getElementById('viewerBody').innerHTML='';}
+async function deleteStatus(){
+  if(!currentStatus||!confirm('Status-kan ma delete garaynaysaa?'))return;
+  let {error}=await supabaseClient.from('statuses').delete().eq('id',currentStatus.id);
+  if(error){alert('Error: '+error.message);return;}
+  closeStatus();showStatus();alert('Status waa la delete gareeyay ✅');
+}
+showStatus();
+supabaseClient.channel('statuses-live').on('postgres_changes',{event:'*',schema:'public',table:'statuses'},()=>showStatus()).subscribe();
+
+function saveContact(){
+  let name=document.getElementById('contactName').value.trim();
+  let phone=document.getElementById('contactPhone').value.trim();
+  if(!name || !cleanPhone(phone)){alert('Enter name and phone number');return;}
+  let exists=contacts.find(c=>cleanPhone(c.phone)===cleanPhone(phone));
+  if(exists){exists.name=name;exists.phone=phone;}
+  else{contacts.unshift({name:name,phone:phone});}
+  saveContacts();
+  document.getElementById('contactName').value='';
+  document.getElementById('contactPhone').value='';
+  renderContacts();
+  openContact(phone,name);
+  alert('Contact saved ✅');
+}
+function deleteContact(phone,event){
+  event.stopPropagation();
+  if(!confirm('Delete this contact?'))return;
+  contacts=contacts.filter(c=>cleanPhone(c.phone)!==cleanPhone(phone));
+  saveContacts();
+  renderContacts();
+}
+function renderContacts(){
+  let box=document.getElementById('contacts');
+  if(!contacts.length){
+    box.innerHTML='<div class="empty">No contacts yet. Save a name and number above.</div>';
+    return;
+  }
+  box.innerHTML=contacts.map(c=>{
+    let letter=(c.name||'?').trim().charAt(0).toUpperCase();
+    let cid=conversationIdFor(c.phone);
+    let msgs=allMessages.filter(m=>m.conversation_id===cid);
+    let last=msgs.length ? msgs[msgs.length-1].message : c.phone;
+    return '<div class="contact" onclick="openContact(\''+escapeHtml(c.phone)+'\',\''+escapeHtml(c.name)+'\')">'+
+      '<span class="left"><span class="avatar">'+escapeHtml(letter)+'</span><span><b>'+escapeHtml(c.name)+'</b><small>'+escapeHtml(last)+'</small></span></span>'+
+      '<button class="del" onclick="deleteContact(\''+escapeHtml(c.phone)+'\',event)">Delete</button>'+
+    '</div>';
+  }).join('');
+}
+function openContact(phone,name){
+  selectedPhone=phone;
+  selectedName=name;
+  document.getElementById('chatTitleText').innerText=name+' · '+phone;
+  document.getElementById('listScreen').style.display='none';
+  document.getElementById('chatScreen').style.display='flex';
+  renderMessages();
+  loadAll();
+}
+function goBack(){
+  document.getElementById('chatScreen').style.display='none';
+  document.getElementById('listScreen').style.display='flex';
+  selectedPhone='';
+  selectedName='';
+  renderContacts();
+}
+function renderMessages(){
+  let box=document.getElementById('messages');
+  if(!selectedPhone){
+    box.innerHTML='<div class="empty">Choose a contact to start chatting.</div>';
+    return;
+  }
+  let cid=conversationIdFor(selectedPhone);
+  let msgs=allMessages.filter(m=>m.conversation_id===cid);
+  if(!msgs.length){
+    box.innerHTML='<div class="empty">No messages yet with '+escapeHtml(selectedName)+'.</div>';
+    return;
+  }
+  box.innerHTML=msgs.map(m=>{
+    let me=m.sender==='admin';
+    return '<div class="msg'+(me?' me':'')+'"><b>'+escapeHtml(m.name||'Customer')+'</b>'+escapeHtml(m.message||'')+'<small>'+timeText(m.created_at)+'</small></div>';
+  }).join('');
+  box.scrollTop=box.scrollHeight;
+}
+async function loadAll(){
+  let {data,error}=await supabaseClient
+    .from('messages')
+    .select('*')
+    .not('conversation_id','is',null)
+    .order('created_at',{ascending:true})
+    .limit(500);
+  if(error){
+    document.getElementById('status').innerText='Private · Not connected';
+    return;
+  }
+  document.getElementById('status').innerText='Private · Online ';
+  allMessages=data;
+  renderContacts();
+  renderMessages();
+}
+async function sendChat(){
+  let message=document.getElementById('chatText').value.trim();
+  if(!selectedPhone){alert('Choose a contact first');return;}
+  if(!message)return;
+  document.getElementById('chatText').value='';
+  let {error}=await supabaseClient.from('messages').insert({
+    name:'Admin',
+    message:message,
+    conversation_id:conversationIdFor(selectedPhone),
+    sender:'admin'
+  });
+  if(error){
+    alert(error.message);
+    document.getElementById('chatText').value=message;
+    return;
+  }
+  loadAll();
+}
+
+try{
+  supabaseClient.channel('toreyeh-whatsapp')
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},()=>loadAll())
+    .subscribe();
+}catch(e){}
+setInterval(loadAll,3000);
+renderContacts();
+loadAll();
+
+let pc=null,callStream=null,callRoom=null,myName=localStorage.getItem('myName');
+if(!myName){myName=prompt('Magacaaga qor:');localStorage.setItem('myName',myName);}
+const rtcConfig={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
+
+async function sendSignal(type,data){
+  await supabaseClient.from('call_signals').insert({
+    room:callRoom,
+    sender:myName,
+    type:type,
+    data:data
+  });
+}
+async function setupPeer(video){
+  pc=new RTCPeerConnection(rtcConfig);
+  callStream=await navigator.mediaDevices.getUserMedia({audio:true,video:video});
+  document.getElementById('callBox').style.display='block';
+  document.getElementById('myVideo').srcObject=callStream;
+  callStream.getTracks().forEach(t=>pc.addTrack(t,callStream));
+  pc.ontrack=e=>{document.getElementById('myVideo').srcObject=e.streams[0];};
+  pc.onicecandidate=e=>{if(e.candidate)sendSignal('ice',e.candidate.toJSON());};
+}
+async function startCall(video){
+  let other=document.getElementById('chatTitleText').innerText.trim();
+  callRoom=[myName,other].sort().join('_');
+  document.getElementById('callTitle').innerText='Calling '+other+'...';
+  await setupPeer(video);
+  let offer=await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  await sendSignal('offer',{sdp:offer,video:video});
+}
+async function answerCall(data,room){
+  callRoom=room;
+  await setupPeer(data.video);
+  await pc.setRemoteDescription(data.sdp);
+  let answer=await pc.createAnswer();
+  await pc.setLocalDescription(answer);
+  await sendSignal('answer',answer);
+  document.getElementById('callTitle').innerText='Connected';
+}
+function endCall(){
+  if(callRoom)sendSignal('end',{});
+  if(callStream)callStream.getTracks().forEach(t=>t.stop());
+  if(pc)pc.close();
+  pc=null;callStream=null;
+  document.getElementById('callBox').style.display='none';
+}
+supabaseClient.channel('calls').on('postgres_changes',{event:'INSERT',schema:'public',table:'call_signals'},async p=>{
+  let s=p.new;
+  if(s.sender===myName)return;
+  if(!s.room.split('_').includes(myName))return;
+  if(s.type==='offer'){
+    if(confirm(s.sender+' waa ku wacayaa. Ka jawaab?'))answerCall(s.data,s.room);
+  }
+  if(s.type==='answer'&&pc){
+    await pc.setRemoteDescription(s.data);
+    document.getElementById('callTitle').innerText='Connected';
+  }
+  if(s.type==='ice'&&pc){
+    try{await pc.addIceCandidate(s.data);}catch(e){}
+  }
+  if(s.type==='end')endCall();
+}).subscribe();
+
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();
+  deferredPrompt=e;
+});
+async function installApp(){
+  if(deferredPrompt){
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt=null;
+  }else{
+    alert('Chrome menu ⋮ taabo, kadib Install app / Add to Home screen taabo ✅');
+  }
+}
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body></html>
