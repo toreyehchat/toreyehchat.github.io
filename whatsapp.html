@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TOREYEH WhatsApp</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png.jpg">
+<link rel="apple-touch-icon" href="icon.png.jpg">
+<meta name="theme-color" content="#0c3828">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{font-family:Arial;margin:0;background:#ece5dd;color:#15231d;height:100dvh;display:flex;flex-direction:column}
+header{background:#0c3828;color:#fff;padding:13px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+header b{font-size:18px}header small{display:block;color:#c5e9d2}
+button{cursor:pointer;border:0;border-radius:10px;font-weight:800}
+.headBtn{background:#fff;color:#0c3828;padding:10px 14px}
+#listScreen{display:flex;flex-direction:column;flex:1;min-height:0}
+#chatScreen{display:none;flex-direction:column;flex:1;min-height:0}
+#addBar{background:#fff;padding:10px 14px;display:flex;gap:8px;flex-wrap:wrap}
+#addBar input{flex:1;padding:12px;border:1px solid #ddd;border-radius:10px;min-width:130px}
+#contacts{background:#fff;flex:1;overflow:auto}
+.contact{padding:13px 16px;border-bottom:1px solid #eee;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.contact:hover{background:#f4f7f5}
+.contact b{display:block}.contact small{color:#66756d}
+.avatar{width:44px;height:44px;border-radius:50%;background:#147a4b;color:#fff;display:grid;place-items:center;font-weight:900;flex:none}
+.left{display:flex;gap:10px;align-items:center;min-width:0}
+.del{background:#fee2e2;color:#991b1b;padding:8px 10px}
+#chatTitle{background:#f0f0f0;padding:10px 16px;font-weight:800;display:flex;align-items:center;gap:10px}
+#backBtn{background:#0c3828;color:#fff;padding:9px 13px}
+#messages{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:78%;padding:10px 12px;border-radius:14px;background:#fff;box-shadow:0 1px 2px #0002;align-self:flex-start;word-break:break-word}
+.msg.me{background:#dcf8c6;align-self:flex-end}
+.msg b{display:block;font-size:12px;color:#147a4b;margin-bottom:3px}
+.msg small{display:block;text-align:right;color:#66756d;font-size:11px;margin-top:4px}
+#sendBar{background:#f0f0f0;padding:10px;display:flex;gap:8px}
+#chatText{flex:1;padding:14px;border:1px solid #ddd;border-radius:999px;min-width:0}
+#sendBtn{background:#20bd67;color:#fff;width:52px;height:52px;border-radius:50%;font-size:20px;flex:none}
+.empty{text-align:center;color:#66756d;padding:24px}
+</style></head>
+<body>
+
+<header>
+<div><b>💬 TOREYEH WhatsApp</b><small id="status">Private · Connecting...</small></div>
+<button class="headBtn" id="installBtn" onclick="installApp()">⬇ Download App</button>
+<a href="chat.html"><button class="headBtn">Customer Chat</button></a>
+</header>
+
+<div id="listScreen">
+<div id="addBar">
+<input id="contactName" placeholder="Contact name">
+<input id="contactPhone" placeholder="Phone number">
+<button class="headBtn" style="background:#147a4b;color:#fff" onclick="saveContact()">＋ Save Contact</button>
+</div>
+<div id="contacts"><div class="empty">No contacts yet. Save a name and number above.</div></div>
+</div>
+
+<div id="chatScreen">
+<div id="chatTitle">
+<button id="backBtn" onclick="goBack()">← Back</button>
+<span id="chatTitleText">Choose a contact</span>
+</div>
+<div id="messages"><div class="empty">Choose a contact to start chatting.</div></div>
+<div id="sendBar">
+<input id="chatText" placeholder="Write a message..." onkeydown="if(event.key==='Enter')sendChat()">
+<button id="sendBtn" onclick="sendChat()">➤</button>
+</div>
+</div>
+
+<script>
+const SUPABASE_URL="https://nukkauhdtfihkllhillc.supabase.co";
+const SUPABASE_KEY="sb_publishable_hWWmpq3NMZoBlMdgegynNw_n1lojvDI";
+const supabaseClient=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let contacts=[];
+try{contacts=JSON.parse(localStorage.getItem('toreyeh_contacts')||'[]');}catch(e){}
+let selectedPhone='';
+let selectedName='';
+let allMessages=[];
+
+function cleanPhone(p){return String(p||'').replace(/[^0-9]/g,'');}
+function conversationIdFor(phone){return 'phone_'+cleanPhone(phone);}
+function escapeHtml(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function timeText(v){try{return new Date(v).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});}catch(e){return '';}}
+function saveContacts(){localStorage.setItem('toreyeh_contacts',JSON.stringify(contacts));}
+
+function saveContact(){
+  let name=document.getElementById('contactName').value.trim();
+  let phone=document.getElementById('contactPhone').value.trim();
+  if(!name || !cleanPhone(phone)){alert('Enter name and phone number');return;}
+  let exists=contacts.find(c=>cleanPhone(c.phone)===cleanPhone(phone));
+  if(exists){exists.name=name;exists.phone=phone;}
+  else{contacts.unshift({name:name,phone:phone});}
+  saveContacts();
+  document.getElementById('contactName').value='';
+  document.getElementById('contactPhone').value='';
+  renderContacts();
+  openContact(phone,name);
+  alert('Contact saved ✅');
+}
+function deleteContact(phone,event){
+  event.stopPropagation();
+  if(!confirm('Delete this contact?'))return;
+  contacts=contacts.filter(c=>cleanPhone(c.phone)!==cleanPhone(phone));
+  saveContacts();
+  renderContacts();
+}
+function renderContacts(){
+  let box=document.getElementById('contacts');
+  if(!contacts.length){
+    box.innerHTML='<div class="empty">No contacts yet. Save a name and number above.</div>';
+    return;
+  }
+  box.innerHTML=contacts.map(c=>{
+    let letter=(c.name||'?').trim().charAt(0).toUpperCase();
+    let cid=conversationIdFor(c.phone);
+    let msgs=allMessages.filter(m=>m.conversation_id===cid);
+    let last=msgs.length ? msgs[msgs.length-1].message : c.phone;
+    return '<div class="contact" onclick="openContact(\''+escapeHtml(c.phone)+'\',\''+escapeHtml(c.name)+'\')">'+
+      '<span class="left"><span class="avatar">'+escapeHtml(letter)+'</span><span><b>'+escapeHtml(c.name)+'</b><small>'+escapeHtml(last)+'</small></span></span>'+
+      '<button class="del" onclick="deleteContact(\''+escapeHtml(c.phone)+'\',event)">Delete</button>'+
+    '</div>';
+  }).join('');
+}
+function openContact(phone,name){
+  selectedPhone=phone;
+  selectedName=name;
+  document.getElementById('chatTitleText').innerText=name+' · '+phone;
+  document.getElementById('listScreen').style.display='none';
+  document.getElementById('chatScreen').style.display='flex';
+  renderMessages();
+  loadAll();
+}
+function goBack(){
+  document.getElementById('chatScreen').style.display='none';
+  document.getElementById('listScreen').style.display='flex';
+  selectedPhone='';
+  selectedName='';
+  renderContacts();
+}
+function renderMessages(){
+  let box=document.getElementById('messages');
+  if(!selectedPhone){
+    box.innerHTML='<div class="empty">Choose a contact to start chatting.</div>';
+    return;
+  }
+  let cid=conversationIdFor(selectedPhone);
+  let msgs=allMessages.filter(m=>m.conversation_id===cid);
+  if(!msgs.length){
+    box.innerHTML='<div class="empty">No messages yet with '+escapeHtml(selectedName)+'.</div>';
+    return;
+  }
+  box.innerHTML=msgs.map(m=>{
+    let me=m.sender==='admin';
+    return '<div class="msg'+(me?' me':'')+'"><b>'+escapeHtml(m.name||'Customer')+'</b>'+escapeHtml(m.message||'')+'<small>'+timeText(m.created_at)+'</small></div>';
+  }).join('');
+  box.scrollTop=box.scrollHeight;
+}
+async function loadAll(){
+  let {data,error}=await supabaseClient
+    .from('messages')
+    .select('*')
+    .not('conversation_id','is',null)
+    .order('created_at',{ascending:true})
+    .limit(500);
+  if(error){
+    document.getElementById('status').innerText='Private · Not connected';
+    return;
+  }
+  document.getElementById('status').innerText='Private · Online ';
+  allMessages=data;
+  renderContacts();
+  renderMessages();
+}
+async function sendChat(){
+  let message=document.getElementById('chatText').value.trim();
+  if(!selectedPhone){alert('Choose a contact first');return;}
+  if(!message)return;
+  document.getElementById('chatText').value='';
+  let {error}=await supabaseClient.from('messages').insert({
+    name:'Admin',
+    message:message,
+    conversation_id:conversationIdFor(selectedPhone),
+    sender:'admin'
+  });
+  if(error){
+    alert(error.message);
+    document.getElementById('chatText').value=message;
+    return;
+  }
+  loadAll();
+}
+
+try{
+  supabaseClient.channel('toreyeh-whatsapp')
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},()=>loadAll())
+    .subscribe();
+}catch(e){}
+setInterval(loadAll,3000);
+renderContacts();
+loadAll();
+
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();
+  deferredPrompt=e;
+});
+async function installApp(){
+  if(deferredPrompt){
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt=null;
+  }else{
+    alert('Chrome menu ⋮ taabo, kadib Install app / Add to Home screen taabo ✅');
+  }
+}
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body></html>
