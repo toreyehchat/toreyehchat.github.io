@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TOREYEH</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png.jpg">
+<link rel="apple-touch-icon" href="icon.png.jpg">
+<meta name="theme-color" content="#0c3828">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TOREYEH">
+<meta name="application-name" content="TOREYEH">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{font-family:Arial;margin:0;background:#ece5dd;color:#15231d;height:100dvh;display:flex;flex-direction:column;padding-bottom:64px}
+header{background:#0c3828;color:#fff;padding:13px 16px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+header b{font-size:18px}header small{display:block;color:#c5e9d2}
+button{cursor:pointer;border:0;border-radius:10px;font-weight:800}
+.headBtn{background:#fff;color:#0c3828;padding:10px 14px}
+#listScreen{display:flex;flex-direction:column;flex:1;min-height:0}
+#chatScreen{display:none;flex-direction:column;flex:1;min-height:0}
+#addBar{background:#fff;padding:10px 14px;display:flex;gap:8px;flex-wrap:wrap}
+#addBar input{flex:1;padding:12px;border:1px solid #ddd;border-radius:10px;min-width:130px}
+#contacts{background:#fff;flex:1;overflow:auto}
+.contact{padding:13px 16px;border-bottom:1px solid #eee;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.contact:hover{background:#f4f7f5}
+.contact b{display:block}.contact small{color:#66756d}
+.avatar{width:44px;height:44px;border-radius:50%;background:#147a4b;color:#fff;display:grid;place-items:center;font-weight:900;flex:none}
+.left{display:flex;gap:10px;align-items:center;min-width:0}
+.del{background:#fee2e2;color:#991b1b;padding:8px 10px}
+#chatTitle{background:#f0f0f0;padding:10px 16px;font-weight:800;display:flex;align-items:center;gap:10px}
+#backBtn{background:#0c3828;color:#fff;padding:9px 13px}
+#messages{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:78%;padding:10px 12px;border-radius:14px;background:#fff;box-shadow:0 1px 2px #0002;align-self:flex-start;word-break:break-word;position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.msg.me{background:#dcf8c6;align-self:flex-end}
+.msg b{display:block;font-size:12px;color:#147a4b;margin-bottom:3px}
+.msg small{display:block;text-align:right;color:#66756d;font-size:11px;margin-top:4px}
+.msg .msgDelete{display:none;margin-top:8px;background:#fee2e2;color:#991b1b;padding:8px 12px}
+.msg.showDelete .msgDelete{display:block}
+#sendBar{background:#f0f0f0;padding:10px;display:flex;gap:8px}
+#chatText{flex:1;padding:14px;border:1px solid #ddd;border-radius:999px;min-width:0}
+#sendBtn{background:#20bd67;color:#fff;width:52px;height:52px;border-radius:50%;font-size:20px;flex:none}
+.empty{text-align:center;color:#66756d;padding:24px}
+.pencilBtn{position:fixed;right:22px;bottom:165px;width:48px;height:48px;border:0;border-radius:14px;background:#f0f2f5;font-size:20px;box-shadow:0 2px 8px #0003;z-index:99}
+.addStatusBtn{position:fixed;right:16px;bottom:92px;width:62px;height:62px;border:0;border-radius:18px;background:#21c063;color:#fff;font-size:26px;box-shadow:0 3px 10px #0004;z-index:99}
+.pencilBtn,.addStatusBtn{transition:transform .25s,opacity .25s}
+.hideBtns{transform:translateY(160px);opacity:0;pointer-events:none}
+#bottomNav{position:fixed;left:0;right:0;bottom:0;height:64px;background:#fff;border-top:1px solid #e9edef;display:flex;z-index:100}
+#bottomNav button{flex:1;background:none;font-size:15px;color:#667781;border-radius:0}
+#bottomNav button.active{color:#128c7e}
+#updatesScreen{display:none;flex:1;min-height:0;overflow:auto;background:#fff}
+#chatsScreen{display:flex;flex-direction:column;flex:1;min-height:0}
+</style></head>
+<body>
+
+<header>
+<div><b>💬 TOREYEH WhatsApp</b><small id="status">Private · Connecting...</small></div>
+<button class="headBtn" id="installBtn" onclick="installApp()">⬇ Download App</button>
+</header>
+<div id="updatesScreen">
+<div style="background:white;padding:8px 14px">
+  <div onclick="addStatus()" style="display:flex;align-items:center;gap:14px;cursor:pointer;padding:8px 0">
+    <div style="width:54px;height:54px;position:relative;flex-shrink:0">
+      <img src="icon-192.png.jpg" style="width:54px;height:54px;border-radius:50%;object-fit:cover;display:block">
+      <span style="position:absolute;right:-1px;bottom:-1px;width:20px;height:20px;border-radius:50%;background:#25d366;color:white;border:2px solid white;font-size:16px;line-height:17px;text-align:center;font-weight:bold">+</span>
+    </div>
+    <div>
+      <div style="font-size:17px;font-weight:600;color:#111">Add status</div>
+      <div style="font-size:14px;color:#667781">Tap to add status update</div>
+    </div>
+  </div>
+  <div style="font-size:14px;color:#667781;font-weight:600;margin:14px 0 4px">Recent updates</div>
+  <div id="statusList"></div>
+</div>
+<button class="pencilBtn" onclick="statusText()">✏️</button>
+<button class="addStatusBtn" onclick="addStatus()">📷<sup>+</sup></button>
+</div>
+<input type="file" id="statusFile" accept="image/*,video/*" style="display:none" onchange="uploadStatusFile(this)">
+<div id="statusViewer" style="display:none;position:fixed;inset:0;background:black;color:white;z-index:10000;text-align:center">
+<div style="display:flex;justify-content:space-between;padding:16px;align-items:center">
+<b id="viewerName"></b>
+<span>
+<button id="hideStatusBtn" onclick="hideStatus()" style="background:#555;color:white;padding:10px 14px">🙈 Hide</button>
+<button id="deleteStatusBtn" onclick="deleteStatus()" style="background:red;color:white;padding:10px 14px;display:none">🗑 Delete</button>
+<button onclick="closeStatus()" style="background:#333;color:white;padding:10px 14px">✕ Close</button>
+</span>
+</div>
+<div id="viewerBody" style="height:82%;display:flex;align-items:flex-start;justify-content:center;padding:16px"></div>
+</div>
+<div id="statusMenu" style="display:none;position:fixed;inset:0;background:#0008;z-index:10001" onclick="closeStatusMenu()">
+<div style="position:absolute;bottom:0;left:0;right:0;background:white;border-radius:20px 20px 0 0;padding:20px" onclick="event.stopPropagation()">
+<h3 style="margin:0 0 16px">Add Status</h3>
+<button onclick="statusCamera()" style="display:block;width:100%;padding:16px;margin-bottom:10px;background:#f0f2f5;font-size:16px;text-align:left">📷 &nbsp;Camera</button>
+<button onclick="statusGallery()" style="display:block;width:100%;padding:16px;margin-bottom:10px;background:#f0f2f5;font-size:16px;text-align:left">🖼 &nbsp;Gallery</button>
+<button onclick="statusText()" style="display:block;width:100%;padding:16px;background:#f0f2f5;font-size:16px;text-align:left">✏️ &nbsp;Text</button>
+</div>
+</div>
+<input type="file" id="statusCameraFile" accept="image/*,video/*" capture="environment" style="display:none" onchange="uploadStatusFile(this)">
+<div id="textStatusEditor" style="display:none;position:fixed;inset:0;background:#128c7e;z-index:10002;color:white">
+<div style="display:flex;justify-content:space-between;padding:16px">
+<button onclick="closeTextStatus()" style="background:#0005;color:white;padding:10px 14px">✕</button>
+<button onclick="changeStatusColor()" style="background:#0005;color:white;padding:10px 14px">🎨 Color</button>
+</div>
+<textarea id="textStatusInput" placeholder="Type a status..." style="width:100%;height:65%;background:transparent;border:0;outline:0;color:white;font-size:32px;text-align:center;padding:40px 24px;resize:none"></textarea>
+<div style="text-align:right;padding:16px">
+<button onclick="sendTextStatus()" style="background:#25d366;color:white;width:60px;height:60px;border-radius:50%;font-size:24px">➤</button>
+</div>
+</div>
+<div id="chatsScreen">
+<div id="listScreen">
+<div id="addBar">
+<input id="contactName" placeholder="Contact name">
+<input id="contactPhone" placeholder="Phone number">
+<button class="headBtn" style="background:#147a4b;color:#fff" onclick="saveContact()">＋ Save Contact</button>
+</div>
+<div id="contacts"><div class="empty">No contacts yet. Save a name and number above.</div></div>
+</div>
+
+<div id="chatScreen">
+<div id="chatTitle">
+<button id="backBtn" onclick="goBack()">← Back</button>
+<span id="chatTitleText">Choose a contact</span>
+<button onclick="startCall(false)" style="background:none;border:0;font-size:22px;cursor:pointer">📞</button>
+<button onclick="startCall(true)" style="background:none;border:0;font-size:22px;cursor:pointer">🎥</button>
+</div>
+<div id="messages"></div>
+<div id="sendBar">
+<textarea id="chatText" rows="1" placeholder="Write a message..." oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'" style="flex:1;padding:14px;border:1px solid #ddd;border-radius:24px;min-width:0;resize:none;max-height:120px;overflow:auto;font-family:inherit;font-size:16px;line-height:1.4"></textarea>
+<button id="sendBtn" onclick="sendChat()">➤</button>
+</div>
+</div>
+</div>
+
+<div id="callBox" style="display:none;position:fixed;inset:0;background:#075e54;color:white;z-index:9999;text-align:center;padding-top:70px">
+<h2 id="callTitle">Calling...</h2>
+<video id="myVideo" autoplay muted playsinline style="width:85%;max-width:350px;border-radius:18px;background:black"></video>
+<br><br>
+<button onclick="endCall()" style="background:red;color:white;border:0;width:65px;height:65px;border-radius:50%;font-size:28px;cursor:pointer">📞</button>
+</div>
+<div id="bottomNav">
+<button id="navChats" class="active" onclick="showMain('chats')">💬<br>Chats</button>
+<button id="navUpdates" onclick="showMain('updates')">⭕<br>Updates</button>
+</div>
+<script>
+const SUPABASE_URL="https://nukkauhdtfihkllhillc.supabase.co";
+const SUPABASE_KEY="sb_publishable_hWWmpq3NMZoBlMdgegynNw_n1lojvDI";
+const supabaseClient=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let contacts=[];
+try{contacts=JSON.parse(localStorage.getItem('toreyeh_contacts')||'[]');}catch(e){}
+let selectedPhone='';
+let selectedName='';
+let allMessages=[];
+
+function cleanPhone(p){return String(p||'').replace(/[^0-9]/g,'');}
+function conversationIdFor(phone){return 'phone_'+cleanPhone(phone);}
+function escapeHtml(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function timeText(v){try{return new Date(v).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});}catch(e){return '';}}
+function saveContacts(){localStorage.setItem('toreyeh_contacts',JSON.stringify(contacts));}
+function showMain(which){
+  document.getElementById('chatsScreen').style.display=which==='chats'?'flex':'none';
+  document.getElementById('updatesScreen').style.display=which==='updates'?'block':'none';
+  document.getElementById('navChats').classList.toggle('active',which==='chats');
+  document.getElementById('navUpdates').classList.toggle('active',which==='updates');
+  if(which==='updates')showStatus();
+}
+
+let currentStatus=null;
+let showHidden=false;
+function hiddenNames(){try{return JSON.parse(localStorage.getItem('hidden_status')||'[]');}catch(e){return [];}}
+function hideStatus(){
+  if(!currentStatus)return;
+  let list=hiddenNames();
+  if(!list.includes(currentStatus.name))list.push(currentStatus.name);
+  localStorage.setItem('hidden_status',JSON.stringify(list));
+  closeStatus();showStatus();
+  alert(currentStatus.name+' status-kiisu waa qarsoomay 🙈');
+}
+function unhideStatus(name){
+  localStorage.setItem('hidden_status',JSON.stringify(hiddenNames().filter(n=>n!==name)));
+  showStatus();
+}
+function addStatus(){document.getElementById('statusMenu').style.display='block';}
+function closeStatusMenu(){document.getElementById('statusMenu').style.display='none';}
+function statusCamera(){closeStatusMenu();document.getElementById('statusCameraFile').click();}
+function statusGallery(){closeStatusMenu();document.getElementById('statusFile').click();}
+let statusColors=['#128c7e','#075e54','#6b21a8','#be123c','#b45309','#1d4ed8','#111827'];
+let statusColorIndex=0;
+function statusText(){
+  closeStatusMenu();
+  document.getElementById('textStatusEditor').style.display='block';
+  document.getElementById('textStatusInput').focus();
+}
+function closeTextStatus(){document.getElementById('textStatusEditor').style.display='none';}
+function changeStatusColor(){
+  statusColorIndex=(statusColorIndex+1)%statusColors.length;
+  document.getElementById('textStatusEditor').style.background=statusColors[statusColorIndex];
+}
+async function sendTextStatus(){
+  let text=document.getElementById('textStatusInput').value.trim();
+  if(!text)return;
+  document.getElementById('textStatusInput').value='';
+  closeTextStatus();
+  await saveStatus(text,null,null);
+}
+async function saveStatus(text,media,mediaType){
+  let name=localStorage.getItem('myName');
+  if(!name){name=prompt('Magacaaga qor:');if(!name)return;localStorage.setItem('myName',name);}
+  let res=await supabaseClient.from('statuses').insert({name:name,text:text||'',media:media,media_type:mediaType});
+  if(res.error){alert('Error: '+res.error.message);return;}
+  showStatus();alert('Status waa la dhigay ✅');
+}
+function uploadStatusFile(input){
+  let file=input.files[0];input.value='';
+  if(!file)return;
+  if(file.size>8*1024*1024){alert('File-ku waa weyn yahay, 8MB ka yar dooro');return;}
+  let caption=prompt('Qoraal ku dar (ama OK taabo):')||'';
+  let reader=new FileReader();
+  reader.onload=function(){
+    if(file.type.startsWith('image/')){
+      let img=new Image();
+      img.onload=function(){
+        let canvas=document.createElement('canvas');
+        let scale=Math.min(1,900/img.width);
+        canvas.width=img.width*scale;canvas.height=img.height*scale;
+        canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+        saveStatus(caption,canvas.toDataURL('image/jpeg',0.7),'image');
+      };
+      img.src=reader.result;
+    }else{saveStatus(caption,reader.result,'video');}
+  };
+  reader.readAsDataURL(file);
+}
+let statusQueue=[],statusIndex=0,statusTimer=null;
+function toggleHidden(){showHidden=!showHidden;showStatus();}
+async function showStatus(){
+  let since=new Date(Date.now()-24*60*60*1000).toISOString();
+  let res=await supabaseClient.from('statuses').select('*').gte('created_at',since).order('created_at',{ascending:true});
+  if(res.error)return;
+  let data=res.data;
+  window._statuses=data;
+  let hidden=hiddenNames();
+  let groups={};
+  data.forEach(s=>{if(s.media_type==='profile')return;if(!groups[s.name])groups[s.name]=[];groups[s.name].push(s);});
+  window._groups=groups;
+  function row(name,isHidden){
+    let list=groups[name],last=list[list.length-1];
+    let time=new Date(last.created_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    let enc=encodeURIComponent(name).replace(/'/g,'%27');
+    return `<div onclick="openGroup(decodeURIComponent('${enc}'))" style="display:flex;align-items:center;gap:14px;cursor:pointer;padding:8px 0;opacity:${isHidden?0.55:1}"><div style="width:54px;height:54px;border-radius:50%;overflow:hidden;background:#075e54;color:white;display:flex;align-items:center;justify-content:center;font-size:20px;border:3px solid ${isHidden?'#999':'#25d366'};flex-shrink:0;box-sizing:border-box">${last.media_type==='image'?`<img src="${last.media}" style="width:100%;height:100%;object-fit:cover">`:last.media_type==='video'?'🎥':escapeHtml(name[0].toUpperCase())}</div><div><div style="font-size:17px;font-weight:600;color:#111">${escapeHtml(name)}${list.length>1?' ('+list.length+')':''}</div><div style="font-size:14px;color:#667781">Today, ${time}</div></div>${isHidden?`<button onclick="event.stopPropagation();unhideStatus(decodeURIComponent('${enc}'))" style="margin-left:auto;background:#147a4b;color:white;padding:6px 10px">Unhide</button>`:''}</div>`;
+  }
+  let html=Object.keys(groups).filter(n=>!hidden.includes(n)).map(n=>row(n,false)).join('');
+  let hiddenList=Object.keys(groups).filter(n=>hidden.includes(n));
+  if(hiddenList.length){
+    html+=`<div onclick="toggleHidden()" style="display:flex;align-items:center;gap:14px;cursor:pointer;padding:8px 0"><div style="width:54px;height:54px;border-radius:50%;background:#e9edef;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;box-sizing:border-box">🙈</div><div><div style="font-size:17px;font-weight:600;color:#111">Hidden</div><div style="font-size:14px;color:#667781">${hiddenList.length} hidden status</div></div><div style="margin-left:auto;font-size:20px;color:#667781">${showHidden?'⌃':'⌄'}</div></div>`;
+    if(showHidden)html+=hiddenList.map(n=>row(n,true)).join('');
+  }
+  document.getElementById('statusList').innerHTML=html;
+}
+function openGroup(name){
+  statusQueue=window._groups[name]||[];
+  statusIndex=0;
+  document.getElementById('statusViewer').style.display='block';
+  playStatus();
+}
+function playStatus(){
+  clearTimeout(statusTimer);
+  let s=statusQueue[statusIndex];
+  if(!s){closeStatus();return;}
+  currentStatus=s;
+  document.getElementById('viewerName').innerText=s.name+'  '+(statusIndex+1)+'/'+statusQueue.length;
+  document.getElementById('deleteStatusBtn').style.display=(s.name===localStorage.getItem('myName'))?'inline-block':'none';
+  let bars=statusQueue.map((x,i)=>`<div style="flex:1;height:3px;border-radius:3px;background:${i<=statusIndex?'white':'#ffffff55'}"></div>`).join('');
+  let body=document.getElementById('viewerBody');
+  let media='';
+  if(s.media_type==='image')media=`<img src="${s.media}" style="max-width:100%;max-height:72dvh;border-radius:14px">`;
+  else if(s.media_type==='video')media=`<video id="statusVideo" src="${s.media}" autoplay playsinline style="max-width:100%;max-height:72dvh;border-radius:14px"></video>`;
+  else media=`<h2 style="padding:30px">${escapeHtml(s.text)}</h2>`;
+  body.innerHTML=`<div style="width:100%"><div style="display:flex;gap:4px;margin-bottom:14px">${bars}</div>
+  <div style="position:relative">${media}
+  <div onclick="prevStatus()" style="position:absolute;left:0;top:0;width:35%;height:100%"></div>
+  <div onclick="nextStatus()" style="position:absolute;right:0;top:0;width:65%;height:100%"></div>
+  </div>${s.media_type?`<p>${escapeHtml(s.text)}</p>`:''}</div>`;
+  if(s.media_type==='video'){
+    let v=document.getElementById('statusVideo');
+    v.onended=nextStatus;
+    v.onclick=function(e){e.stopPropagation();v.paused?v.play():v.pause();};
+  }else{
+    statusTimer=setTimeout(nextStatus,5000);
+  }
+}
+function nextStatus(){statusIndex++;if(statusIndex>=statusQueue.length)closeStatus();else playStatus();}
+function prevStatus(){if(statusIndex>0)statusIndex--;playStatus();}
+function closeStatus(){clearTimeout(statusTimer);document.getElementById('statusViewer').style.display='none';document.getElementById('viewerBody').innerHTML='';}
+async function deleteStatus(){
+  if(!currentStatus||!confirm('Status-kan ma delete garaynaysaa?'))return;
+  let res=await supabaseClient.from('statuses').delete().eq('id',currentStatus.id).select();
+  if(res.error){alert('Error: '+res.error.message);return;}
+  if(!res.data||!res.data.length){alert('Delete ma dhicin ❌ Supabase policy-ga run garee');return;}
+  closeStatus();showStatus();alert('Status waa la delete gareeyay weligiis ✅');
+}
+showStatus();
+supabaseClient.channel('statuses-live').on('postgres_changes',{event:'*',schema:'public',table:'statuses'},()=>showStatus()).subscribe();
+
+function saveContact(){
+  let name=document.getElementById('contactName').value.trim();
+  let phone=document.getElementById('contactPhone').value.trim();
+  if(!name || !cleanPhone(phone)){alert('Enter name and phone number');return;}
+  let exists=contacts.find(c=>cleanPhone(c.phone)===cleanPhone(phone));
+  if(exists){exists.name=name;exists.phone=phone;}
+  else{contacts.unshift({name:name,phone:phone});}
+  saveContacts();
+  document.getElementById('contactName').value='';
+  document.getElementById('contactPhone').value='';
+  renderContacts();
+  openContact(phone,name);
+  alert('Contact saved ✅');
+}
+function deleteContact(phone,event){
+  event.stopPropagation();
+  if(!confirm('Delete this contact?'))return;
+  contacts=contacts.filter(c=>cleanPhone(c.phone)!==cleanPhone(phone));
+  saveContacts();
+  renderContacts();
+}
+function renderContacts(){
+  let box=document.getElementById('contacts');
+  if(!contacts.length){
+    box.innerHTML='<div class="empty">No contacts yet. Save a name and number above.</div>';
+    return;
+  }
+  box.innerHTML=contacts.map(c=>{
+    let letter=(c.name||'?').trim().charAt(0).toUpperCase();
+    return '<div class="contact" onclick="openContact(\''+escapeHtml(c.phone)+'\',\''+escapeHtml(c.name)+'\')">'+
+      '<span class="left"><span class="avatar">'+escapeHtml(letter)+'</span><span><b>'+escapeHtml(c.name)+'</b><small>'+escapeHtml(c.phone)+'</small></span></span>'+
+      '<button class="del" onclick="deleteContact(\''+escapeHtml(c.phone)+'\',event)">Delete</button>'+
+    '</div>';
+  }).join('');
+}
+function openContact(phone,name){
+  selectedPhone=phone;
+  selectedName=name;
+  document.getElementById('chatTitleText').innerText=name+' · '+phone;
+  document.getElementById('listScreen').style.display='none';
+  document.getElementById('chatScreen').style.display='flex';
+  renderMessages();
+  loadAll();
+}
+function goBack(){
+  document.getElementById('chatScreen').style.display='none';
+  document.getElementById('listScreen').style.display='flex';
+  selectedPhone='';
+  selectedName='';
+  document.getElementById('messages').innerHTML='';
+  renderContacts();
+}
+async function deleteMessage(id,event){
+  event.stopPropagation();
+  if(!confirm('Fariintan ma tirtirtaa?'))return;
+  let res=await supabaseClient.from('messages').delete().eq('id',id).select();
+  if(res.error){alert('Error: '+res.error.message);return;}
+  if(!res.data||!res.data.length){alert('Delete ma dhicin ❌ Supabase messages delete policy-ga run garee');return;}
+  allMessages=allMessages.filter(m=>m.id!==id);
+  renderMessages();renderContacts();
+}
+function renderMessages(){
+  let box=document.getElementById('messages');
+  if(!selectedPhone || document.getElementById('chatScreen').style.display!=='flex'){
+    box.innerHTML='';
+    return;
+  }
+  let cid=conversationIdFor(selectedPhone);
+  let msgs=allMessages.filter(m=>m.conversation_id===cid);
+  if(!msgs.length){
+    box.innerHTML='<div class="empty">No messages yet with '+escapeHtml(selectedName)+'.</div>';
+    return;
+  }
+  box.innerHTML=msgs.map(m=>{
+    let me=m.sender==='admin';
+    return '<div class="msg'+(me?' me':'')+'" data-id="'+m.id+'"><b>'+escapeHtml(m.name||'Customer')+'</b>'+escapeHtml(m.message||'')+'<small>'+timeText(m.created_at)+'</small><button class="msgDelete" onclick="deleteMessage('+m.id+',event)">🗑 Delete</button></div>';
+  }).join('');
+  box.querySelectorAll('.msg').forEach(el=>{
+    let timer=null;
+    function start(e){
+      if(e.target.classList.contains('msgDelete'))return;
+      timer=setTimeout(()=>{
+        box.querySelectorAll('.msg').forEach(x=>x.classList.remove('showDelete'));
+        el.classList.add('showDelete');
+        if(navigator.vibrate)navigator.vibrate(40);
+      },600);
+    }
+    function cancel(){clearTimeout(timer);}
+    el.addEventListener('touchstart',start,{passive:true});
+    el.addEventListener('touchend',cancel);
+    el.addEventListener('touchmove',cancel);
+    el.addEventListener('mousedown',start);
+    el.addEventListener('mouseup',cancel);
+    el.addEventListener('mouseleave',cancel);
+    el.addEventListener('contextmenu',e=>e.preventDefault());
+    el.addEventListener('click',e=>{
+      if(!e.target.classList.contains('msgDelete'))el.classList.remove('showDelete');
+    });
+  });
+  box.scrollTop=box.scrollHeight;
+}
+async function loadAll(){
+  let res=await supabaseClient
+    .from('messages')
+    .select('*')
+    .not('conversation_id','is',null)
+    .order('created_at',{ascending:true})
+    .limit(500);
+  if(res.error){
+    document.getElementById('status').innerText='Private · Not connected';
+    return;
+  }
+  document.getElementById('status').innerText='Private · Online ';
+  allMessages=res.data;
+  renderContacts();
+  renderMessages();
+}
+async function sendChat(){
+  let message=document.getElementById('chatText').value.trim();
+  if(!selectedPhone){alert('Choose a contact first');return;}
+  if(!message)return;
+  document.getElementById('chatText').value='';
+  document.getElementById('chatText').style.height='auto';
+  let res=await supabaseClient.from('messages').insert({
+    name:'Admin',
+    message:message,
+    conversation_id:conversationIdFor(selectedPhone),
+    sender:'admin'
+  });
+  if(res.error){
+    alert(res.error.message);
+    document.getElementById('chatText').value=message;
+    return;
+  }
+  loadAll();
+}
+
+try{
+  supabaseClient.channel('toreyeh-whatsapp')
+    .on('postgres_changes',{event:'*',schema:'public',table:'messages'},()=>loadAll())
+    .subscribe();
+}catch(e){}
+setInterval(loadAll,3000);
+renderContacts();
+loadAll();
+
+let pc=null,callStream=null,callRoom=null,myName=localStorage.getItem('myName');
+if(!myName){myName=prompt('Magacaaga qor:');localStorage.setItem('myName',myName);}
+const rtcConfig={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
+
+async function sendSignal(type,payload){
+  await supabaseClient.from('call_signals').insert({
+    room:callRoom,
+    sender:myName,
+    type:type,
+    data:payload
+  });
+}
+async function setupPeer(video){
+  pc=new RTCPeerConnection(rtcConfig);
+  callStream=await navigator.mediaDevices.getUserMedia({audio:true,video:video});
+  document.getElementById('callBox').style.display='block';
+  document.getElementById('myVideo').srcObject=callStream;
+  callStream.getTracks().forEach(t=>pc.addTrack(t,callStream));
+  pc.ontrack=e=>{document.getElementById('myVideo').srcObject=e.streams[0];};
+  pc.onicecandidate=e=>{if(e.candidate)sendSignal('ice',e.candidate.toJSON());};
+}
+async function startCall(video){
+  let other=selectedName||document.getElementById('chatTitleText').innerText.trim();
+  callRoom=[myName,other].sort().join('_');
+  document.getElementById('callTitle').innerText='Calling '+other+'...';
+  await setupPeer(video);
+  let offer=await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  await sendSignal('offer',{sdp:offer,video:video});
+}
+async function answerCall(payload,room){
+  callRoom=room;
+  await setupPeer(payload.video);
+  await pc.setRemoteDescription(payload.sdp);
+  let answer=await pc.createAnswer();
+  await pc.setLocalDescription(answer);
+  await sendSignal('answer',answer);
+  document.getElementById('callTitle').innerText='Connected';
+}
+function endCall(){
+  if(callRoom)sendSignal('end',{});
+  if(callStream)callStream.getTracks().forEach(t=>t.stop());
+  if(pc)pc.close();
+  pc=null;callStream=null;
+  document.getElementById('callBox').style.display='none';
+}
+supabaseClient.channel('calls').on('postgres_changes',{event:'INSERT',schema:'public',table:'call_signals'},async p=>{
+  let s=p.new;
+  if(s.sender===myName)return;
+  if(!s.room.split('_').includes(myName))return;
+  if(s.type==='offer'){
+    if(confirm(s.sender+' waa ku wacayaa. Ka jawaab?'))answerCall(s.data,s.room);
+  }
+  if(s.type==='answer'&&pc){
+    await pc.setRemoteDescription(s.data);
+    document.getElementById('callTitle').innerText='Connected';
+  }
+  if(s.type==='ice'&&pc){
+    try{await pc.addIceCandidate(s.data);}catch(e){}
+  }
+  if(s.type==='end')endCall();
+}).subscribe();
+
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();
+  deferredPrompt=e;
+});
+async function installApp(){
+  if(deferredPrompt){
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt=null;
+  }else{
+    alert('Chrome menu ⋮ taabo, kadib Install app taabo ✅');
+  }
+}
+window.addEventListener('appinstalled',()=>{
+  document.getElementById('installBtn').style.display='none';
+});
+if(window.matchMedia('(display-mode: standalone)').matches){
+  document.getElementById('installBtn').style.display='none';
+}
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js?v=2').catch(()=>{});
+}
+let lastY=0;
+document.addEventListener('scroll',e=>{
+  let y=e.target.scrollTop||window.scrollY||0;
+  let p=document.querySelector('.pencilBtn');
+  let a=document.querySelector('.addStatusBtn');
+  if(y>lastY && y>50){p?.classList.add('hideBtns');a?.classList.add('hideBtns');}
+  else if(y<lastY){p?.classList.remove('hideBtns');a?.classList.remove('hideBtns');}
+  lastY=y;
+},true);
+</script>
+<script>
+// LONG PRESS MENU v5 ADMIN - Copy / Select / Delete(5h) / Cancel
+let waTimer=null,waTarget=null,waText='',waMsg=null;
+function waHidden(cid){try{return JSON.parse(localStorage.getItem('waHidden_'+cid)||'[]');}catch(e){return [];}}
+function waHide(id){
+  let cid=conversationIdFor(selectedPhone),h=waHidden(cid);
+  if(!h.includes(id))h.push(id);
+  localStorage.setItem('waHidden_'+cid,JSON.stringify(h));
+  renderMessages();
+}
+function waStart(e,id,created,sender){
+  waCancel();let el=e.currentTarget;
+  waTimer=setTimeout(()=>waMenu(e,id,created,sender,el),550);
+}
+function waCancel(){if(waTimer)clearTimeout(waTimer);}
+function waBox(x,y,html){
+  waClose();
+  let m=document.createElement('div');m.id='waMenu';
+  m.style.cssText='position:fixed;left:'+Math.min(x,innerWidth-215)+'px;top:'+Math.max(y,10)+'px;background:#fff;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.35);z-index:99999;overflow:hidden;width:205px;font-family:sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none';
+  m.innerHTML=html;document.body.appendChild(m);
+  if(window.getSelection)window.getSelection().removeAllRanges();
+  if(navigator.vibrate)navigator.vibrate(30);
+}
+function waItem(l,fn,red,first){
+  return '<div onclick="'+fn+'" style="padding:15px 16px;font-size:16px'+(red?';color:#d32f2f':'')+(first?'':';border-top:1px solid #eee')+'">'+l+'</div>';
+}
+function waMenu(e,id,created,sender,el){
+  waTarget=el||e.currentTarget;waMsg={id:id,created:created,sender:sender};
+  let c=waTarget.cloneNode(true);
+  let b=c.querySelector('b');if(b)b.remove();
+  let s=c.querySelector('small');if(s)s.remove();
+  waText=c.textContent.trim();
+  let t=e.touches?e.touches[0]:e;
+  waBox(t.clientX,t.clientY-235,
+    waItem('📋 Copy','waCopy()',false,true)
+    +waItem('✂️ Select','waSelect()')
+    +waItem('🗑️ Delete','waDeleteMenu()',true)
+    +waItem('Cancel','waClose()'));
+}
+function waClose(){let m=document.getElementById('waMenu');if(m)m.remove();}
+async function waCopy(){
+  waClose();
+  try{await navigator.clipboard.writeText(waText);}
+  catch(e){let ta=document.createElement('textarea');ta.value=waText;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();}
+}
+function waDeleteMenu(){
+  let me=waMsg.sender==='admin';
+  let ageH=(Date.now()-new Date(waMsg.created).getTime())/36e5;
+  let r=waTarget.getBoundingClientRect(),html='';
+  if(me&&ageH<5)html+=waItem('🗑️ Delete for everyone','waDeleteEveryone()',true,true);
+  html+=waItem('🗑️ Delete for me','waDeleteForMe()',true,!(me&&ageH<5));
+  html+=waItem('Cancel','waClose()');
+  waBox(r.left,r.top-(me&&ageH<5?175:120),html);
+}
+function waDeleteForMe(){waClose();waHide(waMsg.id);}
+async function waDeleteEveryone(){
+  waClose();
+  if(!confirm('Fariintan qof walba ma ka tirtirtaa?'))return;
+  let res=await supabaseClient.from('messages').delete().eq('id',waMsg.id).select();
+  if(res.error){alert('❌ '+res.error.message);return;}
+  if(!res.data||!res.data.length){alert('Delete ma dhicin ❌');return;}
+  allMessages=allMessages.filter(m=>m.id!==waMsg.id);
+  renderMessages();
+}
+function waSelect(){
+  waClose();waCloseSelect();
+  let w=document.createElement('div');w.id='waSelWrap';
+  w.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100000;display:flex;align-items:center;justify-content:center;font-family:sans-serif';
+  let btn='padding:9px 10px;font-size:14px;background:#fff;border:0;border-right:1px solid #eee';
+  w.innerHTML='<div style="width:92%;max-width:430px;background:#fff;border-radius:16px;overflow:hidden">'
+    +'<div style="display:flex;flex-wrap:wrap;border-bottom:1px solid #eee">'
+    +'<button style="'+btn+'" onclick="waCmd(\'translate\')">Translate</button>'
+    +'<button style="'+btn+'" onclick="waCmd(\'cut\')">Cut</button>'
+    +'<button style="'+btn+'" onclick="waCmd(\'copy\')">Copy</button>'
+    +'<button style="'+btn+'" onclick="waCmd(\'paste\')">Paste</button>'
+    +'<button style="'+btn+'" onclick="waCmd(\'selectAll\')">Select all</button>'
+    +'<button style="'+btn+'" onclick="waMore()">⋮</button>'
+    +'<button style="'+btn+';margin-left:auto;color:#d32f2f" onclick="waCloseSelect()">✕</button></div>'
+    +'<div id="waSelMore" style="display:none;border-bottom:1px solid #eee">'
+    +'<button style="'+btn+'" onclick="waCmd(\'undo\')">Undo</button>'
+    +'<button style="'+btn+'" onclick="waCmd(\'paste\')">Clipboard</button>'
+    +'<button style="'+btn+'" onclick="waCmd(\'bold\')"><b>Bold</b></button>'
+    +'<button style="'+btn+'" onclick="waCmd(\'italic\')"><i>Italic</i></button></div>'
+    +'<div id="waSelBox" contenteditable="true" style="padding:16px;font-size:17px;line-height:1.5;min-height:90px;outline:none"></div></div>';
+  document.body.appendChild(w);
+  let box=document.getElementById('waSelBox');
+  box.textContent=waText;box.focus();
+  let r=document.createRange();r.selectNodeContents(box);
+  let sel=window.getSelection();sel.removeAllRanges();sel.addRange(r);
+}
+function waMore(){let m=document.getElementById('waSelMore');m.style.display=m.style.display==='none'?'block':'none';}
+async function waCmd(cmd){
+  let box=document.getElementById('waSelBox');box.focus();
+  if(cmd==='translate'){
+    let txt=window.getSelection().toString()||box.textContent;
+    window.open('https://translate.google.com/?sl=auto&tl=so&text='+encodeURIComponent(txt),'_blank');return;
+  }
+  if(cmd==='paste'){
+    try{document.execCommand('insertText',false,await navigator.clipboard.readText());}
+    catch(e){document.execCommand('paste');}
+    return;
+  }
+  document.execCommand(cmd);
+}
+function waCloseSelect(){let w=document.getElementById('waSelWrap');if(w)w.remove();}
+document.addEventListener('touchstart',e=>{if(!e.target.closest('#waMenu'))waClose();},{passive:true});
+function renderMessages(){
+  let box=document.getElementById('messages');
+  if(!selectedPhone||document.getElementById('chatScreen').style.display!=='flex'){box.innerHTML='';return;}
+  let cid=conversationIdFor(selectedPhone),hidden=waHidden(cid);
+  let msgs=allMessages.filter(m=>m.conversation_id===cid&&!hidden.includes(m.id));
+  if(!msgs.length){box.innerHTML='<div class="empty">No messages yet with '+escapeHtml(selectedName)+'.</div>';return;}
+  box.innerHTML=msgs.map(m=>{
+    let me=m.sender==='admin';
+    return '<div class="msg'+(me?' me':'')+'" ontouchstart="waStart(event,'+m.id+',\''+m.created_at+'\',\''+m.sender+'\')" ontouchend="waCancel()" ontouchmove="waCancel()" oncontextmenu="event.preventDefault();waMenu(event,'+m.id+',\''+m.created_at+'\',\''+m.sender+'\',this);return false"><b>'+escapeHtml(m.name||'Customer')+'</b>'+escapeHtml(m.message||'')+'<small>'+timeText(m.created_at)+'</small></div>';
+  }).join('');
+  box.scrollTop=box.scrollHeight;
+}
+</script>
+</body></html>
